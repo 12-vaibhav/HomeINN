@@ -126,6 +126,37 @@
                         <button type="submit" class="btn btn-warning fw-bold py-2" ng-disabled="!newProperty.ownerDeclarationAccepted">Publish Listing</button>
                     </div>
                 </form>
+
+                <!-- Post-Submit Founding Partner Upgrade Modal -->
+                 <div class="modal fade" id="foundingPartnerModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content border-0 shadow-lg">
+                            <div class="modal-header bg-dark text-white">
+                                <h5 class="modal-title fw-bold">🎉 Listing Submitted!</h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body p-4 text-center">
+                                <span class="badge bg-warning text-dark mb-2 px-3 py-1">Limited: First 5 Paying Partners</span>
+                                <h4 class="fw-bold mb-2">Upgrade to Founding Partner</h4>
+                                <p class="text-muted small mb-3">
+                                    Your property is saved as a standard free listing. Want to pin it to the top for UPES Bidholi &amp; Kandoli students and visiting parents?
+                                </p>
+                                
+                                <div class="bg-light rounded p-3 text-start small mb-4 border">
+                                    <div class="mb-1">★ <strong>Top-Pinned Placement</strong> on Listings</div>
+                                    <div class="mb-1">✓ <strong>Verified Partner Badge</strong> on your card</div>
+                                    <div>📲 <strong>Direct WhatsApp &amp; Call Leads</strong> (₹0 brokerage)</div>
+                                </div>
+                                <h3 class="fw-bold text-success mb-3">₹499 <span class="fs-6 text-muted fw-normal">/ month</span></h3>
+                                <div class="d-grid gap-2">
+                                    <!-- Replace href with your live Razorpay/UPI payment link when ready -->
+                                     <a href="https://rzp.io/l/homeinn-founding-partner" target="_blank" class="btn btn-warning fw-bold py-2">Pay ₹499 &amp; Upgrade Now</a>
+                                     <button type="button" class="btn btn-outline-secondary btn-sm" ng-click="continueFree()" data-bs-dismiss="modal">Continue with Free Standard Listing</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

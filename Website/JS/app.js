@@ -1,10 +1,10 @@
 var app = angular.module('homeInnApp', ['ngRoute']);
 
-app.config(['$routeProvider', '$locationProvider', function($routeProvider, $locationProvider) {
+app.config(['$routeProvider', function($routeProvider) {
     $routeProvider
         .when('/', {
             templateUrl: 'views/home.html',
-            controller: 'SearchController'
+            controller: 'MainController'
         })
         .when('/listings', {
             templateUrl: 'views/listings.html',
@@ -18,103 +18,79 @@ app.config(['$routeProvider', '$locationProvider', function($routeProvider, $loc
             templateUrl: 'views/dashboard.html',
             controller: 'MainController'
         })
-
         .when('/add-property', {
             templateUrl: 'views/add-property.html',
             controller: 'AddController'
         })
-
-        .when('/login', {
-            templateUrl: 'views/add-property.html',
-            controller: 'AddController'
-        })
-
         .when('/login', {
             templateUrl: 'views/login.html',
             controller: 'AuthController'
         })
-
         .otherwise({
             redirectTo: '/'
         });
 }]);
 
-// Global Main Controller to check session status across views
-app.controller('MainController', ['$scope', '$http', function($scope, $http) {
-    $scope.currentUser = {loggedIn: false};
+app.run(['$rootScope', '$http', '$location', function($rootScope, $http, $location) {
+    $rootScope.currentUser = null;
 
-    // Check active session on load
-    $http.get('/api/session').then(function(response) {
-        if (response.data.loggedIn) {
-            $scope.currentUser = response.data.user;
-        }
-    });
-
-    $scope.logout = function() {
-        $http.post('/api/logout').then(function(response) {
-            $scope.currentUser = {loggedIn: false};
-            window.location.href = '#!/';
-            window.location.reload();
+    $rootScope.checkSession = function() {
+        $http.get('/api/session').then(function(res) {
+            if (res.data && res.data.loggedIn) {
+                $rootScope.currentUser = res.data.user;
+            } else {
+                $rootScope.currentUser = null;
+            }
+        }).catch(function() {
+            $rootScope.currentUser = null;
         });
     };
+
+    $rootScope.logout = function() {
+        $http.post('/api/logout').then(function() {
+            $rootScope.currentUser = null;
+            $location.path('/login');
+        });
+    };
+
+    $rootScope.checkSession();
 }]);
 
-// Authetication Controller for the animated Login/Register view
-app.controller('AuthController', ['$scope', '$http', function($scope, $http) {
-    $scope.isLogin = true;
-    $scope.loading = false;
-    $scope.statusMessage = '';
-    $scope.isError = false;
+app.controller('MainController', ['$scope', '$rootScope', function($scope, $rootScope) {
+    $scope.appName = 'HomeINN';
+    $scope.currentUser = $rootScope.currentUser;
+}]);
 
-    $scope.loginData = {};
-    $scope.registerData = {role: 'student'};
+app.controller('AuthController', ['$scope', '$rootScope', '$http', '$location', function($scope, $rootScope, $http, $location) {
+    $scope.auth = {
+        name: '',
+        email: '',
+        password: '',
+        role: 'student'
+    };
+    $scope.errorMessage = '';
 
-    $scope.switchTab = function(loginTab) {
-        $scope.isLogin = loginTab;
-        $scope.statusMessage = '';
+    $scope.login = function() {
+        $scope.errorMessage = '';
+        $http.post('/api/login', {
+            email: $scope.auth.email,
+            password: $scope.auth.password
+        }).then(function(res) {
+            if (res.data && res.data.user) {
+                $rootScope.currentUser = res.data.user;
+                $location.path(res.data.user.role === 'owner' ? '/add-property' : '/listings');
+            }
+        }).catch(function(err) {
+            $scope.errorMessage = (err.data && err.data.message) || 'Login failed.';
+        });
     };
 
-    // Handle Login submission
-    $scope.handleLogin = function(form) {
-        if (form.$invalid) return;
-        $scope.loading = true;
-        $scope.statusMessage = '';
-
-        $http.post('/api/login', $scope.loginData)
-            .then(function(response) {
-                $scope.isloading = false;
-                $scope.isError = false;
-                $scope.statusMessage = 'Login successful! Redirecting...';
-                setTimeout(function() {
-                    window.location.href = '#!/';
-                    window.location.reload();
-                }, 800);
-            })
-            .catch(function(err) {
-                $scope.loading = false;
-                $scope.isError = true;
-                $scope.statusMessage = (err.data && err.data.message) ? err.data.message : 'Invalid email or password.';
-            });
-    };
-
-    // Handle Registration submission
-    $scope.handleRegister = function(form) {
-        if (form.$invalid) return;
-        $scope.loading = true;
-        $scope.statusMessage = '';
-
-        $http.post('/api/register', $scope.registerData)
-            .then(function(response) {
-                $scope.loading = false;
-                $scope.isError = false;
-                $scope.statusMessage = 'Account created successfully! Please sign in.';
-                $scope.registerData = {role: 'student'};
-                $scope.switchTab(true);   //  Switch to login tab
-            })
-            .catch(function(err) {
-                $scope.loading = false;
-                $scope.isError = true;
-                $scope.statusMessage = (err.data && err.data.message) ? err.data.message : 'Registration failed. Email may already be registered.';
-            });
+    $scope.register = function() {
+        $scope.errorMessage = '';
+        $http.post('/api/register', $scope.auth).then(function() {
+            $scope.login();
+        }).catch(function(err) {
+            $scope.errorMessage = (err.data && err.data.message) || 'Registration failed.';
+        });
     };
 }]);

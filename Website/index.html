@@ -1,82 +1,91 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" ng-app="homeInnApp">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HomeINN</title>
-
-    <!-- Bootstrap CSS for layout grid -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-
-    <!-- Loading Google fonts for clean modern typography -->
-     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
-
-     <!-- Custom styles -->
-      <link rel="stylesheet" href="css/style.css">
-
-      <!-- AngularJS & ngRoute CDN -->
-       <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
-       <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-route.min.js"></script>
-
-       <!-- D3.js for visual analytics -->
-        <script src="https://d3js.org/d3.v7.min.js"></script>
-
-    <style>
-        body {
-            font-family: Arial, Helvetica, sans-serif;
-            background-color: #f8f9fa;
-        }
-    </style>
+    <title>HomeINN | Zero-Brokerage Student Housing &amp; Stays Near UPES</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
 </head>
-<body ng-app="homeInnApp" ng-controller="MainController">
-
-     <!-- Navigation bar -->
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-    <div class="container">
-        <!-- Brand with Logo here... -->
-         <a href="#!/" class="navbar-brand fw-bold text-warning d-flex align-items-center gap-2 text-decoration-none">
-            <img src="Logo/Logo | HomeINN | Wednesday, 21 October, 2026.png" alt="HomeINN logo" style="height: 35px; width: auto;" class="rounded">
-            <span>HomeINN</span>
-         </a>
-        
-        <!-- Single Unified Navbar Links & Actions -->
-        <div class="navbar-nav ms-auto align-items-center flex-row gap-3">
-            <a class="nav-link text-white" href="#!/">Home</a>
-            <a class="nav-link text-white" href="#!/listings">Hostel/Flats</a>
-            <a class="nav-link text-white" href="#!/dashboard">Dashboard</a>
-            <a href="#!/add-property" class="btn btn-warning text-dark fw-bold px-3 py-1">Add Property</a>
-
-            <!-- Auth Button / Dropdown -->
-            <a ng-if="!currentUser.loggedIn" href="#!/login" class="btn btn-outline-light btn-sm ms-2">
-                Login / Register
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
+        <div class="container">
+            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="#!/">
+                <img src="images/logo.png" alt="HomeINN" style="height: 28px;" onerror="this.style.display='none'">
+                <span>HomeINN</span>
             </a>
-            <div ng-if="currentUser.loggedIn" class="dropdown ms-2">
-                <button class="btn btn-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                    {{currentUser.username}}
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    <li><a class="dropdown-item" href="#!/dashboard">My Dashboard</a></li>
-                    <li><hr class="dropdown-divider"></li>
-                    <li><button class="dropdown-item text-danger" ng-click="logout()">Logout</button></li>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#homeinnNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="homeinnNav">
+                <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+                    <li class="nav-item">
+                        <a class="nav-link" href="#!/">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#!/listings">Hostel/Flats</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#!/dashboard">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="btn btn-warning btn-sm fw-semibold text-dark" href="#!/add-property">Add Property</a>
+                    </li>
+
+                    <!-- Shown when NOT logged in -->
+                    <li class="nav-item" ng-if="!currentUser">
+                        <a class="btn btn-outline-light btn-sm ms-lg-2" href="#!/login">Login / Register</a>
+                    </li>
+
+                    <!-- Shown IMMEDIATELY when logged in -->
+                    <li class="nav-item dropdown ms-lg-2" ng-if="currentUser">
+                        <a class="btn btn-warning btn-sm dropdown-toggle fw-semibold d-flex align-items-center gap-2"
+                           href="#"
+                           role="button"
+                           data-bs-toggle="dropdown"
+                           aria-expanded="false">
+                            <span class="rounded-circle bg-dark text-warning d-inline-flex align-items-center justify-content-center"
+                                  style="width: 24px; height: 24px; font-size: 12px;">
+                                {{(currentUser.username || currentUser.name || 'U').charAt(0).toUpperCase()}}
+                            </span>
+                            <span>{{currentUser.username || currentUser.name}}</span>
+                            <span class="badge bg-dark text-white text-uppercase" style="font-size: 9px;">
+                                {{currentUser.role}}
+                            </span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                            <li class="dropdown-header small text-muted">{{currentUser.email}}</li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#!/dashboard">Dashboard</a></li>
+                            <li ng-if="currentUser.role === 'owner'">
+                                <a class="dropdown-item" href="#!/add-property">+ Add Property</a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <button type="button" class="dropdown-item text-danger fw-semibold" ng-click="logout()">
+                                    Log Out
+                                </button>
+                            </li>
+                        </ul>
+                    </li>
                 </ul>
             </div>
         </div>
-    </div>
-</nav>
+    </nav>
 
-     <!-- Dynamic SPA View Injection -->
-      <div ng-view></div>
+    <main ng-view></main>
 
-      <!-- Bootstrap JS Bundle for Modals and Dropdowns -->
-       <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-
-      <!-- Angular JS App Scripts -->
-       <script src="JS/app.js"></script>
-       <script src="JS/services/propertyService.js"></script>
-       <script src="JS/controllers/mainController.js"></script>
-       <script src="JS/controllers/searchController.js"></script>
-       <script src="JS/controllers/detailController.js"></script>
-       <script src="JS/controllers/addController.js"></script>
-    
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-route.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="JS/app.js"></script>
+    <script src="JS/services/propertyService.js"></script>
+    <script src="JS/controllers/mainController.js"></script>
+    <script src="JS/controllers/searchController.js"></script>
+    <script src="JS/controllers/detailController.js"></script>
+    <script src="JS/controllers/addController.js"></script>
 </body>
 </html>

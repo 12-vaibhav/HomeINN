@@ -2,8 +2,7 @@ angular.module('homeInnApp').controller('AddController', [
     '$scope',
     '$location',
     'PropertyService',
-    function($scope, $location, PropertyService) {
-        $scope.newProperty = {
+    function($scope, $location, PropertyService) {$scope.newProperty = {
             title: '',
             type: '',
             stayType: 'long-term',
@@ -20,8 +19,7 @@ angular.module('homeInnApp').controller('AddController', [
             ownerDeclarationAccepted: false
         };
 
-        $scope.selectedFiles = [];
-        $scope.imagePreviews = [];
+        $scope.selectedFiles = [];$scope.imagePreviews = [];
 
         $scope.handleImageSelection = function(files) {
             $scope.$apply(function() {
@@ -32,8 +30,7 @@ angular.module('homeInnApp').controller('AddController', [
                 filesArray.forEach(function(file) {
                     const reader = new FileReader();
                     reader.onload = function(e) {
-                        $scope.$apply(function() {
-                            $scope.imagePreviews.push(e.target.result);
+                        $scope.$apply(function() {$scope.imagePreviews.push(e.target.result);
                         });
                     };
                     reader.readAsDataURL(file);
@@ -42,8 +39,10 @@ angular.module('homeInnApp').controller('AddController', [
         };
 
         $scope.removeImage = function(index) {
-            $scope.selectedFiles.splice(index, 1);
-            $scope.imagePreviews.splice(index, 1);
+            $scope.selectedFiles.splice(index, 1);$scope.imagePreviews.splice(index, 1);
+        };
+
+        $scope.continueFree = function() {$location.path('/listings');
         };
 
         $scope.submitProperty = function() {
@@ -80,8 +79,14 @@ angular.module('homeInnApp').controller('AddController', [
             });
 
             PropertyService.addProperty(formData).then(function() {
-                alert('Property added successfully!');
-                $location.path('/listings');
+                const modalEl = document.getElementById('foundingPartnerModal');
+                if (modalEl && window.bootstrap) {
+                    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                    modal.show();
+                } else {
+                    alert('Property added successfully!');
+                    $location.path('/listings');
+                }
             }).catch(function(err) {
                 console.error('Error adding property:', err);
                 alert('Property published successfully (Offline Mode)!');
