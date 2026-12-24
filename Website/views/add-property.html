@@ -3,62 +3,128 @@
         <div class="col-lg-8">
             <div class="card border-0 shadow-sm p-4">
                 <h2 class="fw-bold mb-3">Add New Property Listing</h2>
-                <p class="text-muted mb-4">List your hostel, flat, or house for UPES students.</p>
+                <p class="text-muted mb-4">List your hostel, flat, PG, house, or short-stay homestay for UPES students and visiting guests.</p>
 
                 <form name="addPropertyForm" ng-submit="submitProperty()" novalidate>
                     <!-- Title -->
-                     <div class="mb-3">
+                    <div class="mb-3">
                         <label class="form-label fw-bold">Property Title</label>
                         <input type="text" class="form-control" ng-model="newProperty.title" placeholder="e.g. Scholars Den Hostel" required>
-                     </div>
+                    </div>
 
-                     <div class="row">
+                    <div class="row">
                         <!-- Type -->
-                         <div class="col-md-6 mb-3">
+                        <div class="col-md-6 mb-3">
                             <label class="form-label fw-bold">Accommodation Type</label>
                             <select class="form-select" ng-model="newProperty.type" required>
                                 <option value="">Select Type</option>
                                 <option value="hostel">Hostel</option>
+                                <option value="pg">PG</option>
                                 <option value="flat">Flat</option>
                                 <option value="house">House</option>
+                                <option value="homestay">Homestay</option>
+                                <option value="airbnb">Airbnb / Short Stay</option>
                             </select>
-                         </div>
-
-                         <!-- Rent -->
-                          <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">Monthly Rent (₹)</label>
-                            <input type="number" class="form-control" ng-model="newProperty.rent" placeholder="e.g. 9000" required>
-                          </div>
-                     </div>
-
-                     <!-- Campus Proximity -->
-                      <div class="mb-3">
-                        <label class="form-label fw-bold">Campus Proximity / Distance</label>
-                        <input type="text" class="form-control" ng-model="newProperty.campusProximity" placeholder="e.g. Near Bidholi Gate 1" required>
-                      </div>
-
-                      <!-- Description -->
-                       <div class="mb-3">
-                        <label class="form-label fw-bold">Description</label>
-                        <textarea class="form-control" rows="3" ng-model="newProperty.description" placeholder="Briefly describe facilities, food availablity, security, etc."></textarea>
-                       </div>
-
-                       <!-- Contact Details -->
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label fw-bold">Owner Name</label>
-                                <input type="text" class="form-control" ng-model="newProperty.ownerName" placeholder="e.g. Mr. Kumar">
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label fw-bold">Contact Number</label>
-                                <input type="text" class="form-control" ng-model="newProperty.contactNumber" placeholder="e.g. +91 98765 43210">
-                            </div>
                         </div>
 
-                        <!-- Submit Button -->
-                         <div class="d-grid mt-4">
-                            <button type="submit" class="btn btn-warning fw-bold py-2">Publish Listing</button>
-                         </div>
+                        <!-- Stay Type -->
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Stay Duration</label>
+                            <select class="form-select" ng-model="newProperty.stayType" required>
+                                <option value="long-term">Long-Term (Monthly)</option>
+                                <option value="short-stay">Short-Stay (Nightly)</option>
+                                <option value="both">Both</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Rent -->
+                        <div class="col-md-4 mb-3" ng-if="newProperty.stayType !== 'short-stay'">
+                            <label class="form-label fw-bold">Monthly Rent (₹)</label>
+                            <input type="number" class="form-control" ng-model="newProperty.rent" placeholder="e.g. 9000" ng-required="newProperty.stayType !== 'short-stay'">
+                        </div>
+
+                        <!-- Price Per Night -->
+                        <div class="col-md-4 mb-3" ng-if="newProperty.stayType === 'short-stay' || newProperty.stayType === 'both'">
+                            <label class="form-label fw-bold">Price Per Night (₹)</label>
+                            <input type="number" class="form-control" ng-model="newProperty.pricePerNight" placeholder="e.g. 1500" ng-required="newProperty.stayType === 'short-stay' || newProperty.stayType === 'both'">
+                        </div>
+
+                        <!-- Deposit -->
+                        <div class="col-md-4 mb-3" ng-if="newProperty.stayType !== 'short-stay'">
+                            <label class="form-label fw-bold">Security Deposit (₹)</label>
+                            <input type="number" class="form-control" ng-model="newProperty.deposit" placeholder="e.g. 9000">
+                        </div>
+                    </div>
+
+                    <!-- Campus Proximity & Distance -->
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label class="form-label fw-bold">Campus Proximity / Distance</label>
+                            <input type="text" class="form-control" ng-model="newProperty.campusProximity" placeholder="e.g. Near Bidholi Gate 1" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Distance (km)</label>
+                            <input type="number" step="0.1" class="form-control" ng-model="newProperty.distanceKm" placeholder="e.g. 1.2">
+                        </div>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Description</label>
+                        <textarea class="form-control" rows="3" ng-model="newProperty.description" placeholder="Briefly describe facilities, food availability, security, etc."></textarea>
+                    </div>
+
+                    <!-- Amenities -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Amenities (comma-separated)</label>
+                        <input type="text" class="form-control" ng-model="newProperty.amenitiesText" placeholder="Wi-Fi, Verified Safe, Meals, Parking">
+                    </div>
+
+                    <!-- Contact Details -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Owner Name</label>
+                            <input type="text" class="form-control" ng-model="newProperty.ownerName" placeholder="e.g. Mr. Kumar" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Contact Number</label>
+                            <input type="text" class="form-control" ng-model="newProperty.contactNumber" placeholder="e.g. +91 98765 43210" required>
+                        </div>
+                    </div>
+
+                    <!-- Image Upload -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Property Photos (up to 5, max 5MB each)</label>
+                        <input type="file"
+                               class="form-control"
+                               accept="image/*"
+                               multiple
+                               onchange="angular.element(this).scope().handleImageSelection(this.files)">
+
+                        <div class="d-flex flex-wrap gap-2 mt-3" ng-if="imagePreviews.length > 0">
+                            <div class="position-relative" ng-repeat="preview in imagePreviews track by $index">
+                                <img ng-src="{{preview}}" class="rounded border" style="width: 100px; height: 80px; object-fit: cover;">
+                                <button type="button"
+                                        class="btn btn-sm btn-danger position-absolute top-0 end-0 py-0 px-1"
+                                        ng-click="removeImage($index)">&times;</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 100% Online Self-Declaration -->
+                    <div class="form-check mb-4 p-3 bg-light rounded border">
+                        <input class="form-check-input ms-0 me-2" type="checkbox" id="ownerDeclaration" ng-model="newProperty.ownerDeclarationAccepted" required>
+                        <label class="form-check-label small" for="ownerDeclaration">
+                            <strong>Digital Self-Declaration:</strong> I confirm I am authorized to list this property online, all pricing and photos are accurate, and I agree to HomeINN's zero-brokerage terms for UPES students and visiting guests.
+                        </label>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="d-grid mt-4">
+                        <button type="submit" class="btn btn-warning fw-bold py-2" ng-disabled="!newProperty.ownerDeclarationAccepted">Publish Listing</button>
+                    </div>
                 </form>
             </div>
         </div>

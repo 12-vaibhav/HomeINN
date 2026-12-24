@@ -6,7 +6,11 @@ const mongoose = require('mongoose');
 const session = require('express-session');
 const bcrypt = require('bcryptjs');
 const cors = require('cors');
+const multer = require('multer');
+const fs = require('fs');
 const path = require('path');
+
+const Property = require('./Website/JS/models/Property');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -24,7 +28,36 @@ app.use(session({
     cookie: { maxAge: 24 * 60 * 60 * 1000 } // 24 hours
 }));
 
-// Serving static frontend files from 'Website' directory
+// Ensure upload directory exists
+const uploadDir = path.join(__dirname, 'Website', 'uploads', 'properties');
+if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+}
+
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => cb(null, uploadDir),
+    filename: (req, file, cb) => {
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+        cb(null, 'homeinn-' + uniqueSuffix + path.extname(file.originalname));
+    }
+});
+
+const fileFilter = (req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+        cb(null, true);
+    } else {
+        cb(new Error('Only image files (JPG, PNG, WEBP) are allowed.'), false);
+    }
+};
+
+const upload = multer({
+    storage,
+    fileFilter,
+    limits: { fileSize: 5 * 1024 * 1024 }
+});
+
+// Serving static frontend files and uploaded property images
+app.use('/uploads', express.static(path.join(__dirname, 'Website', 'uploads')));
 app.use(express.static(path.join(__dirname, 'Website')));
 
 // MongoDB Connection (Fallback to local MongoDB or memory structure)
@@ -32,21 +65,6 @@ const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/homeinn_db
 mongoose.connect(MONGO_URI)
     .then(() => console.log(' Connected to MongoDB HomeINN Database'))
     .catch(err => console.warn(' MongoDB connection warning (Running in offline fallback mode):', err.message));
-
-// --- Mongoose Schemas & Models ---
-const PropertySchema = new mongoose.Schema({
-    title: { type: String, required: true },
-    type: { type: String, required: true },
-    rent: { type: Number, required: true },
-    campusProximity: String,
-    description: String,
-    ownerName: String,
-    contactNumber: String,
-    amenities: [String],
-    imageUrl: String,
-    createdAt: { type: Date, default: Date.now }
-});
-const Property = mongoose.model('Property', PropertySchema);
 
 const UserSchema = new mongoose.Schema({
     name: { type: String, required: true },
@@ -58,51 +76,89 @@ const UserSchema = new mongoose.Schema({
 const User = mongoose.models.User || mongoose.model('User', UserSchema);
 
 // API Endpoints: Properties
-// Get All Properties
 app.get('/api/properties', async (req, res) => {
     try {
-        const properties = await Property.find();
+        const filter = {};
+        if (req.query.stayType && req.query.stayType !== 'all') {
+            filter.stayType = { $in: [req.query.stayType, 'both'] };
+        }
+        const properties = await Property.find(filter).sort({ isFeatured: -1, createdAt: -1 });
         res.json(properties);
     } catch (err) {
-        res.status(500).json({error: err.message});
+        res.status(500).json({ error: err.message });
     }
 });
 
-// Getting Property by ID
 app.get('/api/properties/:id', async (req, res) => {
     try {
         const property = await Property.findById(req.params.id);
         if (!property) {
-            return res.status(404).json({message: 'Property not found'});
+            return res.status(404).json({ message: 'Property not found' });
         }
         res.json(property);
     } catch (err) {
-        res.status(500).json({error: err.message});
+        res.status(500).json({ error: err.message });
     }
 });
 
-// Post Add New Property
-app.post('/api/properties', async (req, res) => {
+app.post('/api/properties', upload.array('images', 5), async (req, res) => {
     try {
-        const newProperty = new Property(req.body);
+        const uploadedUrls = (req.files || []).map(file => `/uploads/properties/${file.filename}`);
+
+        let amenities = req.body.amenities;
+        if (typeof amenities === 'string') {
+            try {
+                const parsed = JSON.parse(amenities);
+                amenities = Array.isArray(parsed) ? parsed : amenities.split(',');
+            } catch (_) {
+                amenities = amenities.split(',');
+            }
+            amenities = amenities.map(a => String(a).trim()).filter(Boolean);
+        }
+
+        const declarationAccepted =
+            req.body.ownerDeclarationAccepted === true ||
+            req.body.ownerDeclarationAccepted === 'true';
+
+        if (!declarationAccepted) {
+            return res.status(400).json({ message: 'Owner digital self-declaration is required.' });
+        }
+
+        const newProperty = new Property({
+            title: req.body.title,
+            type: req.body.type,
+            stayType: req.body.stayType || 'long-term',
+            rent: Number(req.body.rent) || 0,
+            pricePerNight: Number(req.body.pricePerNight) || 0,
+            deposit: Number(req.body.deposit) || 0,
+            campusProximity: req.body.campusProximity,
+            distanceKm: Number(req.body.distanceKm) || 0,
+            description: req.body.description || '',
+            amenities: amenities || ['Wi-Fi', 'Verified Safe'],
+            images: uploadedUrls,
+            imageUrl: uploadedUrls[0] || req.body.imageUrl || '',
+            ownerName: req.body.ownerName,
+            contactNumber: req.body.contactNumber,
+            ownerDeclarationAccepted: true,
+            isFeatured: false
+        });
+
         const saved = await newProperty.save();
         res.status(201).json(saved);
     } catch (err) {
         console.error('MongoDB Save Error:', err.message);
-        res.status(500).json({error: err.message});
+        res.status(500).json({ error: err.message });
     }
 });
 
 // API Endpoints: Authentication & Sessions
-
-// Register Endpoint
 app.post('/api/register', async (req, res) => {
     try {
-        const {name, email, password, role} = req.body;
+        const { name, email, password, role } = req.body;
 
-        const existingUser = await User.findOne({email});
+        const existingUser = await User.findOne({ email });
         if (existingUser) {
-            return res.status(400).json({message: 'User with this email already exists.'});
+            return res.status(400).json({ message: 'User with this email already exists.' });
         }
 
         const salt = await bcrypt.genSalt(10);
@@ -116,26 +172,25 @@ app.post('/api/register', async (req, res) => {
         });
 
         await newUser.save();
-        res.status(201).json({success: true, message: 'Account created successfully!'});
+        res.status(201).json({ success: true, message: 'Account created successfully!' });
     } catch (err) {
         console.error('Registration Error: ', err.message);
-        res.status(500).json({message: 'Server error during registration.'});
+        res.status(500).json({ message: 'Server error during registration.' });
     }
 });
 
-// Login Endpoint
 app.post('/api/login', async (req, res) => {
     try {
-        const {email, password} = req.body;
+        const { email, password } = req.body;
 
-        const user = await User.findOne({email});
+        const user = await User.findOne({ email });
         if (!user) {
-            return res.status(400).json({message: 'Invalid email or password.'});
+            return res.status(400).json({ message: 'Invalid email or password.' });
         }
 
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
-            return res.status(400).json({message: 'Invalid email or password.'});
+            return res.status(400).json({ message: 'Invalid email or password.' });
         }
 
         req.session.user = {
@@ -146,30 +201,28 @@ app.post('/api/login', async (req, res) => {
             loggedIn: true
         };
 
-        res.json({success: true, message: 'Login successful', user: req.session.user});
+        res.json({ success: true, message: 'Login successful', user: req.session.user });
     } catch (err) {
         console.error('Login Error:', err.message);
-        res.status(500).json({message: 'Server error during login.'});
+        res.status(500).json({ message: 'Server error during login.' });
     }
 });
 
-// Check Session Endpoint
 app.get('/api/session', (req, res) => {
     if (req.session && req.session.user) {
-        res.json({loggedIn: true, user: req.session.user});
+        res.json({ loggedIn: true, user: req.session.user });
     } else {
-        res.json({loggedIn: false});
+        res.json({ loggedIn: false });
     }
 });
 
-// Logout Endpoint
 app.post('/api/logout', (req, res) => {
     req.session.destroy(err => {
         if (err) {
-            return res.status(500).json({message: 'Could not log out.'});
+            return res.status(500).json({ message: 'Could not log out.' });
         }
         res.clearCookie('connect.sid');
-        res.json({success: true, message: 'Logged out successfully '});
+        res.json({ success: true, message: 'Logged out successfully ' });
     });
 });
 
@@ -178,7 +231,6 @@ app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, 'Website', 'index.html'));
 });
 
-// Starting the Server
 app.listen(PORT, () => {
     console.log(`🚀 HomeINN Server live at http://127.0.0.1:${PORT}`);
 });
