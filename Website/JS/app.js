@@ -149,10 +149,15 @@ app.controller('AddPropertyController', ['$scope', '$rootScope', '$http', '$loca
     $scope.createdProperty = null;
     $scope.showFoundingPartnerModal = false;
 
-    $scope.onFilesSelected = function(inputElement) {
+    $scope.handleImageSelection = function(input) {
+        var files = (input && input.files) ? input.files : input;
         $scope.$applyAsync(function() {
-            $scope.selectedFiles = Array.from(inputElement.files || []);
+            $scope.selectedFiles = Array.from(files || []);
         });
+    };
+
+    $scope.onFilesSelected = function(inputElement) {
+        $scope.handleImageSelection(inputElement);
     };
 
     $scope.submitProperty = function() {

@@ -61,19 +61,8 @@ app.use('/uploads', express.static(path.join(__dirname, 'Website', 'uploads')));
 app.use(express.static(path.join(__dirname, 'Website')));
 
 // MongoDB Connection (Fallback to local MongoDB or memory structure)
-// const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/homeinn_db';
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/homeinn_db';
-const parsedUri = MONGO_URI.match(/^mongodb(?:\+srv)?:\/\/([^:]+):([^@]+)@([^/]+)\/([^?]+)/);
-console.log('URI check:', {
-  matched: !!parsedUri,
-  scheme: MONGO_URI.split(':')[0],
-  user: parsedUri?.[1],
-  passLen: parsedUri?.[2]?.length,
-  host: parsedUri?.[3],
-  db: parsedUri?.[4],
-  hasWhitespace: /\s/.test(MONGO_URI)
-});
-mongoose.connect(MONGO_URI)
+
 mongoose.connect(MONGO_URI)
     .then(() => console.log(' Connected to MongoDB HomeINN Database'))
     .catch(err => console.warn(' MongoDB connection warning (Running in offline fallback mode):', err.message));
