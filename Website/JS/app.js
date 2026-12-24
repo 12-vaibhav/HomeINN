@@ -131,37 +131,61 @@ app.controller('PropertyDetailController', ['$scope', '$routeParams', '$http', f
     });
 }]);
 
-app.controller('AddPropertyController', ['$scope', '$rootScope', '$http', '$location', function($scope, $rootScope, $http, $location) {
-    $scope.property = {
+app.controller('AddPropertyController', ['$scope', '$rootScope', '$http', '$location', '$timeout', function($scope, $rootScope, $http, $location, $timeout) {
+    $scope.newProperty = {
         title: '',
-        location: 'Bidholi',
-        stayMode: 'long-term',
-        type: 'Hostel',
+        type: 'hostel',
+        stayType: 'long-term',
         rent: '',
+        pricePerNight: '',
         deposit: '',
+        campusProximity: '',
+        distanceKm: '',
         description: '',
-        contactPhone: '',
-        selfDeclarationAccepted: false
+        amenitiesText: '',
+        ownerName: ($rootScope.currentUser && $rootScope.currentUser.name) || '',
+        contactNumber: '',
+        ownerDeclarationAccepted: false
     };
+
     $scope.selectedFiles = [];
+    $scope.imagePreviews = [];
     $scope.submitting = false;
     $scope.errorMessage = '';
     $scope.createdProperty = null;
-    $scope.showFoundingPartnerModal = false;
 
-    $scope.handleImageSelection = function(input) {
-        var files = (input && input.files) ? input.files : input;
+    function rebuildPreviews(files) {
+        $scope.imagePreviews = files.map(function(file) {
+            return URL.createObjectURL(file);
+        });
+    }
+
+    $scope.handleImageSelection = function(files) {
+        var list = Array.from(files || []).slice(0, 5);
         $scope.$applyAsync(function() {
-            $scope.selectedFiles = Array.from(files || []);
+            $scope.selectedFiles = list;
+            rebuildPreviews(list);
         });
     };
 
     $scope.onFilesSelected = function(inputElement) {
-        $scope.handleImageSelection(inputElement);
+        $scope.handleImageSelection(inputElement && inputElement.files);
     };
 
+    $scope.removeImage = function(index) {
+        $scope.selectedFiles.splice(index, 1);
+        rebuildPreviews($scope.selectedFiles);
+    };
+
+    function openFoundingPartnerModal() {
+        var modalEl = document.getElementById('foundingPartnerModal');
+        if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+            window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+    }
+
     $scope.submitProperty = function() {
-        if (!$scope.property.selfDeclarationAccepted) {
+        if (!$scope.newProperty.ownerDeclarationAccepted) {
             $scope.errorMessage = 'Please accept the digital self-declaration before publishing.';
             return;
         }
@@ -170,9 +194,18 @@ app.controller('AddPropertyController', ['$scope', '$rootScope', '$http', '$loca
         $scope.errorMessage = '';
 
         var formData = new FormData();
-        Object.keys($scope.property).forEach(function(key) {
-            formData.append(key, $scope.property[key]);
+        Object.keys($scope.newProperty).forEach(function(key) {
+            var val = $scope.newProperty[key];
+            if (val !== undefined && val !== null && val !== '') {
+                formData.append(key, val);
+            }
         });
+
+        formData.append('location', $scope.newProperty.campusProximity || '');
+        formData.append('stayMode', $scope.newProperty.stayType || 'long-term');
+        formData.append('contactPhone', $scope.newProperty.contactNumber || '');
+        formData.append('selfDeclarationAccepted', $scope.newProperty.ownerDeclarationAccepted);
+
         $scope.selectedFiles.forEach(function(file) {
             formData.append('images', file);
         });
@@ -183,17 +216,20 @@ app.controller('AddPropertyController', ['$scope', '$rootScope', '$http', '$loca
         }).then(function(res) {
             $scope.submitting = false;
             $scope.createdProperty = res.data.property || res.data;
-            $scope.showFoundingPartnerModal = true;
+            openFoundingPartnerModal();
         }).catch(function(err) {
             $scope.submitting = false;
             $scope.errorMessage = (err.data && err.data.message) || 'Could not publish property.';
         });
     };
 
-    $scope.continueFreeListing = function() {
-        $scope.showFoundingPartnerModal = false;
-        $location.path('/dashboard');
+    $scope.continueFree = function() {
+        $timeout(function() {
+            $location.path('/dashboard');
+        }, 150);
     };
+
+    $scope.continueFreeListing = $scope.continueFree;
 }]);
 
 app.controller('DashboardController', ['$scope', '$rootScope', '$http', function($scope, $rootScope, $http) {
